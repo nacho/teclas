@@ -10,6 +10,6 @@
     <file>style.css</file>
     <file>icons/scalable/actions/trophy-symbolic.svg</file>
     <file>icons/scalable/apps/io.github.nacho.mundi.svg</file>
-    <file>icons/scalable/actions/keypunch-fallback-symbolic.svg</file>
+    <file>icons/scalable/apps/no.bragefuglseth.Keypunch.svg</file>
   </gresource>
 </gresources>

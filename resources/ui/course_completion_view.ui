@@ -22,7 +22,8 @@
                     <property name="subtitle" translatable="yes">Practice your typing speed</property>
                     <property name="activatable">true</property>
                     <child type="prefix">
-                      <object class="GtkImage" id="keypunch_icon">
+                      <object class="GtkImage">
+                        <property name="icon-name">no.bragefuglseth.Keypunch</property>
                         <property name="pixel-size">32</property>
                         <property name="accessible-role">presentation</property>
                         <style>

@@ -4,16 +4,14 @@ use libadwaita as adw;
 use libadwaita::prelude::*;
 use libadwaita::subclass::prelude::*;
 
-/// Keypunch application ID (used both as the themed icon name and the
-/// software-center `appstream:` target).
+/// Keypunch application ID, which the URLs below and the icon in the UI template
+/// must match.
+#[cfg(test)]
 const KEYPUNCH_APP_ID: &str = "no.bragefuglseth.Keypunch";
 /// URI opened in the software center when the Keypunch row is activated.
 const KEYPUNCH_APPSTREAM_URI: &str = "appstream:no.bragefuglseth.Keypunch";
 /// Flathub web page used as a fallback when no `appstream:` handler exists.
 const KEYPUNCH_FLATHUB_URL: &str = "https://flathub.org/apps/no.bragefuglseth.Keypunch";
-/// Bundled fallback icon shown when the themed Keypunch icon is not installed.
-const KEYPUNCH_FALLBACK_ICON_RESOURCE: &str =
-    "/io/github/nacho/teclas/icons/scalable/actions/keypunch-fallback-symbolic.svg";
 
 mod imp {
     use super::*;
@@ -23,8 +21,6 @@ mod imp {
     pub struct CourseCompletionView {
         #[template_child]
         pub keypunch_row: TemplateChild<adw::ActionRow>,
-        #[template_child]
-        pub keypunch_icon: TemplateChild<gtk::Image>,
     }
 
     #[glib::object_subclass]
@@ -66,11 +62,6 @@ impl CourseCompletionView {
     fn setup_keypunch_row(&self) {
         let imp = self.imp();
 
-        // Resolve the icon: prefer the themed app icon (present when Keypunch is
-        // installed), otherwise use the bundled fallback icon. This mirrors the
-        // Adwaita "other apps" approach but adds a fallback, which Adwaita lacks.
-        self.resolve_keypunch_icon();
-
         imp.keypunch_row.connect_activated(glib::clone!(
             #[weak(rename_to = view)]
             self,
@@ -78,19 +69,6 @@ impl CourseCompletionView {
                 view.launch_keypunch();
             }
         ));
-    }
-
-    fn resolve_keypunch_icon(&self) {
-        let imp = self.imp();
-        let display = self.display();
-        let use_themed = gtk::IconTheme::for_display(&display).has_icon(KEYPUNCH_APP_ID);
-
-        if use_themed {
-            imp.keypunch_icon.set_icon_name(Some(KEYPUNCH_APP_ID));
-        } else {
-            imp.keypunch_icon
-                .set_resource(Some(KEYPUNCH_FALLBACK_ICON_RESOURCE));
-        }
     }
 
     fn launch_keypunch(&self) {
