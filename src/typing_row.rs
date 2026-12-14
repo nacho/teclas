@@ -243,12 +243,13 @@ impl imp::TypingRow {
             move |context| {
                 let (preedit, _, _) = context.preedit_string();
                 let imp = typing_row.imp();
+                let started = imp.preedit.borrow().is_empty() && !preedit.is_empty();
                 imp.preedit.replace(preedit.to_string());
                 imp.update_label();
                 typing_row.queue_draw();
 
-                // If composition started with a single character, it's a dead key
-                if preedit.chars().count() == 1 {
+                // Composing started, e.g. a dead key was pressed
+                if started {
                     typing_row.emit_by_name::<()>("dead-key-started", &[]);
                 }
             }

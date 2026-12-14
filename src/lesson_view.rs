@@ -127,8 +127,6 @@ impl imp::LessonView {
 
         // Translators: Announced by screen readers when a typing mistake is made
         let mistake = gettext("Mistake");
-        // Translators: Announced by screen readers when the next key to press is the space bar
-        let space = gettext("Space");
 
         // Connect to TypingRow signals
         self.typing_row.connect_closure(
@@ -169,23 +167,12 @@ impl imp::LessonView {
             glib::closure_local!(
                 #[strong(rename_to = lesson_view)]
                 self.obj(),
-                #[strong]
-                space,
                 move |_: TypingRow, next_char_str: String| {
                     let imp = lesson_view.imp();
                     let next_char = next_char_str.chars().next();
                     imp.keyboard_widget.set_current_key(next_char);
                     lesson_view.update_hand_widget();
-
-                    // Screen readers announce the key to press next. A space
-                    // would be read as silence.
-                    let announcement = if next_char == Some(' ') {
-                        space.clone()
-                    } else {
-                        next_char_str
-                    };
-                    lesson_view
-                        .announce(&announcement, gtk::AccessibleAnnouncementPriority::Medium);
+                    lesson_view.announce_current_key();
                 }
             ),
         );
@@ -200,6 +187,7 @@ impl imp::LessonView {
                     let imp = lesson_view.imp();
                     imp.keyboard_widget.advance_sequence();
                     lesson_view.update_hand_widget();
+                    lesson_view.announce_current_key();
                 }
             ),
         );
@@ -458,6 +446,22 @@ impl LessonView {
         }
     }
 
+    /// Tell screen readers which key to press next, e.g. the dead key and
+    /// then the base letter for an accented character.
+    fn announce_current_key(&self) {
+        let Some(key) = self.imp().keyboard_widget.current_key() else {
+            return;
+        };
+        // A space or a lone accent would often not be read out
+        let announcement = if key == ' ' {
+            // Translators: Announced by screen readers when the next key to press is the space bar
+            gettext("Space")
+        } else {
+            crate::utils::accent_name(&key.to_string()).unwrap_or_else(|| key.to_string())
+        };
+        self.announce(&announcement, gtk::AccessibleAnnouncementPriority::Medium);
+    }
+
     fn set_course(&self, course: crate::course::Course) {
         let imp = self.imp();
         *imp.course.borrow_mut() = Some(course);
@@ -469,7 +473,8 @@ impl LessonView {
         self.update_repetition_label();
     }
 
-    fn update_repetition_label(&self) {
+    /// Update the clean runs label and return its text.
+    fn update_repetition_label(&self) -> Option<String> {
         let imp = self.imp();
         let done = imp.current_repetition.get();
 
@@ -484,8 +489,10 @@ impl LessonView {
                 // mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
                 let text = i18n_nformat!("{}/{} Clean Run", "{}/{} Clean Runs", total, done, total);
                 imp.typing_row.set_repetition_text(&text);
+                return Some(text);
             }
         }
+        None
     }
 
     fn handle_step_completion(&self) {
@@ -510,13 +517,16 @@ impl LessonView {
         {
             let step_index = self.current_step_index() as usize;
             if let Some(step) = lesson.steps.get(step_index) {
-                self.update_repetition_label();
+                let repetitions = self.update_repetition_label();
 
                 if current_repetition >= step.repetitions {
                     // Required repetitions completed, advance to next step
                     self.advance_to_next_step();
                 } else {
                     // Need more repetitions, clear text for next attempt
+                    if let Some(repetitions) = repetitions {
+                        self.announce(&repetitions, gtk::AccessibleAnnouncementPriority::Medium);
+                    }
                     imp.typing_row.clear();
                     imp.typing_row.grab_focus();
                 }

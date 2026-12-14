@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: teclas\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 16:52+0100\n"
+"POT-Creation-Date: 2026-12-14 20:12+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -122,21 +122,21 @@ msgstr ""
 msgid "Mistake"
 msgstr ""
 
-#. Translators: Announced by screen readers when the next key to press is the space bar
-#: src/lesson_view.rs:131
-msgid "Space"
-msgstr ""
-
 #. Translators: The first {} is the lesson number, the second {} the current
 #. step and the third {} the number of steps in the lesson, e.g. "Lesson 3: Step 2/5"
-#: src/lesson_view.rs:296
+#: src/lesson_view.rs:284
 #, rust-format
 msgid "Lesson {}: Step {}/{}"
 msgstr ""
 
+#. Translators: Announced by screen readers when the next key to press is the space bar
+#: src/lesson_view.rs:458
+msgid "Space"
+msgstr ""
+
 #. Translators: The first {} is the number of clean runs (typed without
 #. mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
-#: src/lesson_view.rs:485
+#: src/lesson_view.rs:490
 #, rust-format
 msgid "{}/{} Clean Run"
 msgid_plural "{}/{} Clean Runs"
@@ -153,4 +153,29 @@ msgstr ""
 
 #: src/lessons_view.rs:165
 msgid "Current lesson"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the acute accent dead key (´)
+#: src/utils.rs:29
+msgid "Acute accent"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the grave accent dead key (`)
+#: src/utils.rs:31
+msgid "Grave accent"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the circumflex dead key (^)
+#: src/utils.rs:33
+msgid "Circumflex"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the tilde dead key (~)
+#: src/utils.rs:35
+msgid "Tilde"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the diaeresis dead key (¨)
+#: src/utils.rs:37
+msgid "Diaeresis"
 msgstr ""

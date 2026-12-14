@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use gtk::glib;
 use gtk::glib::Unichar;
 
@@ -17,6 +18,25 @@ pub fn decompose_with_spacing_accent(ch: char) -> Option<(char, char)> {
     } else {
         None
     }
+}
+
+/// The spoken name of the first accent in `text`, a spacing accent such as
+/// the "´" dead key or a combining one. Screen readers often skip a lone
+/// accent character, so it is named.
+pub fn accent_name(text: &str) -> Option<String> {
+    text.chars().find_map(|ch| match ch {
+        // Translators: Announced by screen readers when the next key to press is the acute accent dead key (´)
+        '´' | '\u{0301}' => Some(gettext("Acute accent")),
+        // Translators: Announced by screen readers when the next key to press is the grave accent dead key (`)
+        '`' | '\u{0300}' => Some(gettext("Grave accent")),
+        // Translators: Announced by screen readers when the next key to press is the circumflex dead key (^)
+        '^' | '\u{0302}' => Some(gettext("Circumflex")),
+        // Translators: Announced by screen readers when the next key to press is the tilde dead key (~)
+        '~' | '\u{0303}' => Some(gettext("Tilde")),
+        // Translators: Announced by screen readers when the next key to press is the diaeresis dead key (¨)
+        '¨' | '\u{0308}' => Some(gettext("Diaeresis")),
+        _ => None,
+    })
 }
 
 /// Extract unique non-control characters from text
@@ -63,6 +83,18 @@ mod tests {
     fn test_decompose_with_spacing_accent_non_composed() {
         assert_eq!(decompose_with_spacing_accent('a'), None);
         assert_eq!(decompose_with_spacing_accent('z'), None);
+    }
+
+    #[test]
+    fn test_accent_name() {
+        assert_eq!(accent_name("´").as_deref(), Some("Acute accent"));
+        assert_eq!(
+            accent_name("\u{25CC}\u{0301}").as_deref(),
+            Some("Acute accent")
+        );
+        assert_eq!(accent_name("¨").as_deref(), Some("Diaeresis"));
+        assert_eq!(accent_name("'"), None);
+        assert_eq!(accent_name(""), None);
     }
 
     #[test]

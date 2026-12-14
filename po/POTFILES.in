@@ -8,3 +8,4 @@ resources/ui/window.ui
 src/application.rs
 src/lesson_view.rs
 src/lessons_view.rs
+src/utils.rs

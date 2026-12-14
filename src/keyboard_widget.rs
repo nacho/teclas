@@ -235,6 +235,12 @@ impl KeyboardWidget {
         *imp.current_target.borrow_mut() = ch.and_then(|c| imp.layout.borrow().resolve_char(c));
     }
 
+    /// The key to press next: the dead key first for a character the layout
+    /// types with one, then its base letter.
+    pub fn current_key(&self) -> Option<char> {
+        *self.imp().current_key.borrow()
+    }
+
     pub fn current_finger(&self) -> Option<KeyFinger> {
         let current = *self.imp().current_key.borrow();
         current.and_then(|ch| self.get_finger_for_char(ch))

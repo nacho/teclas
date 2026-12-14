@@ -165,3 +165,28 @@ msgstr "Continuer"
 #: src/lessons_view.rs:165
 msgid "Current lesson"
 msgstr "Leçon actuelle"
+
+#. Translators: Announced by screen readers when the next key to press is the acute accent dead key (´)
+#: src/utils.rs:29
+msgid "Acute accent"
+msgstr "Accent aigu"
+
+#. Translators: Announced by screen readers when the next key to press is the grave accent dead key (`)
+#: src/utils.rs:31
+msgid "Grave accent"
+msgstr "Accent grave"
+
+#. Translators: Announced by screen readers when the next key to press is the circumflex dead key (^)
+#: src/utils.rs:33
+msgid "Circumflex"
+msgstr "Accent circonflexe"
+
+#. Translators: Announced by screen readers when the next key to press is the tilde dead key (~)
+#: src/utils.rs:35
+msgid "Tilde"
+msgstr "Tilde"
+
+#. Translators: Announced by screen readers when the next key to press is the diaeresis dead key (¨)
+#: src/utils.rs:37
+msgid "Diaeresis"
+msgstr "Tréma"
