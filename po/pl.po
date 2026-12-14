@@ -129,12 +129,12 @@ msgstr ""
 #. Translators: Announced by screen readers when a typing mistake is made
 #: src/lesson_view.rs:129
 msgid "Mistake"
-msgstr ""
+msgstr "Błąd"
 
 #. Translators: Announced by screen readers when the next key to press is the space bar
 #: src/lesson_view.rs:131
 msgid "Space"
-msgstr ""
+msgstr "Spacja"
 
 #. Translators: The first {} is the number of clean runs (typed without
 #. mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
@@ -142,9 +142,9 @@ msgstr ""
 #, rust-format
 msgid "{}/{} Clean Run"
 msgid_plural "{}/{} Clean Runs"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{}/{} powtórzenie bez błędów"
+msgstr[1] "{}/{} powtórzenia bez błędów"
+msgstr[2] "{}/{} powtórzeń bez błędów"
 
 #: src/lessons_view.rs:96
 msgid "Your system keyboard layout isn’t supported yet — showing US English"
