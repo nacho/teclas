@@ -56,17 +56,13 @@ msgstr "Practica tu velocidad de tecleo"
 msgid "Start Lesson"
 msgstr "Comenzar lección"
 
-#: resources/ui/lessons_view.ui:6
-msgid "_About Teclas"
-msgstr "_Acerca de Teclas"
+#: resources/ui/lessons_view.ui:13
+msgid "About Teclas"
+msgstr "Acerca de Teclas"
 
 #: resources/ui/lessons_view.ui:13
 msgid "Lessons"
 msgstr "Lecciones"
-
-#: resources/ui/lessons_view.ui:21
-msgid "Main Menu"
-msgstr "Menú principal"
 
 #: resources/ui/welcome_view.ui:5
 msgid "Welcome"

@@ -56,17 +56,13 @@ msgstr "Ćwicz szybkość pisania"
 msgid "Start Lesson"
 msgstr "Rozpocznij lekcję"
 
-#: resources/ui/lessons_view.ui:6
-msgid "_About Teclas"
-msgstr "_O programie Teclas"
+#: resources/ui/lessons_view.ui:13
+msgid "About Teclas"
+msgstr "O programie Teclas"
 
 #: resources/ui/lessons_view.ui:13
 msgid "Lessons"
 msgstr "Lekcje"
-
-#: resources/ui/lessons_view.ui:21
-msgid "Main Menu"
-msgstr "Menu główne"
 
 #: resources/ui/welcome_view.ui:5
 msgid "Welcome"

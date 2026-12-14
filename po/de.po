@@ -55,17 +55,13 @@ msgstr "Übe deine Tippgeschwindigkeit"
 msgid "Start Lesson"
 msgstr "Lektion starten"
 
-#: resources/ui/lessons_view.ui:6
-msgid "_About Teclas"
-msgstr "Über _Teclas"
+#: resources/ui/lessons_view.ui:13
+msgid "About Teclas"
+msgstr "Über Teclas"
 
 #: resources/ui/lessons_view.ui:13
 msgid "Lessons"
 msgstr "Lektionen"
-
-#: resources/ui/lessons_view.ui:21
-msgid "Main Menu"
-msgstr "Hauptmenü"
 
 #: resources/ui/welcome_view.ui:5
 msgid "Welcome"
