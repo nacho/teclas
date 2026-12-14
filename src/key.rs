@@ -9,6 +9,11 @@ pub const KEY_SIZE: f32 = 50.0;
 /// Gap (in px) between neighbouring keys and between rows.
 pub const KEY_SPACING: f32 = 5.0;
 
+/// Largest text scaling factor applied to the symbols of a key. Keys have a
+/// fixed size, so with larger text the base, shift and AltGr symbols of a
+/// key would overlap each other.
+const MAX_SYMBOL_TEXT_SCALE: f64 = 1.0;
+
 /// What a key on the on-screen keyboard is. The kind decides the key's size.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum KeyKind<'a> {
@@ -137,6 +142,30 @@ mod imp {
         }
     }
 
+    impl Key {
+        /// Keep the symbols of the key from growing with the text scaling factor
+        /// past `MAX_SYMBOL_TEXT_SCALE`.
+        fn update_symbol_scale(&self) {
+            // The text scaling factor is part of the display's font DPI
+            let dpi = gtk::Settings::for_display(&self.obj().display()).gtk_xft_dpi();
+            let text_scale = f64::from(dpi) / 1024.0 / 96.0;
+            let attributes = gtk::pango::AttrList::new();
+            attributes.insert(gtk::pango::AttrFloat::new_scale(
+                (MAX_SYMBOL_TEXT_SCALE / text_scale).min(1.0),
+            ));
+
+            let mut child = self.obj().first_child();
+            while let Some(label) = child {
+                if label.has_css_class("symbol")
+                    && let Some(label) = label.downcast_ref::<gtk::Label>()
+                {
+                    label.set_attributes(Some(&attributes));
+                }
+                child = label.next_sibling();
+            }
+        }
+    }
+
     impl WidgetImpl for Key {
         fn measure(&self, orientation: gtk::Orientation, _for_size: i32) -> (i32, i32, i32, i32) {
             let entry = self.entry.get();
@@ -146,6 +175,21 @@ mod imp {
             }
             .ceil() as i32;
             (size, size, -1, -1)
+        }
+
+        fn realize(&self) {
+            self.parent_realize();
+            self.update_symbol_scale();
+        }
+
+        fn system_setting_changed(&self, setting: &gtk::SystemSetting) {
+            self.parent_system_setting_changed(setting);
+            if matches!(
+                setting,
+                gtk::SystemSetting::Dpi | gtk::SystemSetting::FontName
+            ) {
+                self.update_symbol_scale();
+            }
         }
 
         fn size_allocate(&self, width: i32, height: i32, _baseline: i32) {
