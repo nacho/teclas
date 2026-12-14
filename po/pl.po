@@ -126,6 +126,16 @@ msgstr "Nauka geografii"
 msgid "Lesson {}: Step {}/{}"
 msgstr ""
 
+#. Translators: Announced by screen readers when a typing mistake is made
+#: src/lesson_view.rs:129
+msgid "Mistake"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the space bar
+#: src/lesson_view.rs:131
+msgid "Space"
+msgstr ""
+
 #. Translators: The first {} is the number of clean runs (typed without
 #. mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
 #: src/lesson_view.rs:461

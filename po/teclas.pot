@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: teclas\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:08+0100\n"
+"POT-Creation-Date: 2026-12-14 13:11+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -113,14 +113,24 @@ msgstr ""
 msgid "Learn geography"
 msgstr ""
 
-#: src/lesson_view.rs:268
+#. Translators: Announced by screen readers when a typing mistake is made
+#: src/lesson_view.rs:129
+msgid "Mistake"
+msgstr ""
+
+#. Translators: Announced by screen readers when the next key to press is the space bar
+#: src/lesson_view.rs:131
+msgid "Space"
+msgstr ""
+
+#: src/lesson_view.rs:294
 #, rust-format
 msgid "Lesson {}: Step {}/{}"
 msgstr ""
 
 #. Translators: The first {} is the number of clean runs (typed without
 #. mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
-#: src/lesson_view.rs:461
+#: src/lesson_view.rs:487
 #, rust-format
 msgid "{}/{} Clean Run"
 msgid_plural "{}/{} Clean Runs"

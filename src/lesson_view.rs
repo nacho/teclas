@@ -1,3 +1,4 @@
+use gettextrs::gettext;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use i18n_format::{i18n_format, i18n_nformat};
@@ -124,6 +125,11 @@ impl imp::LessonView {
             }
         });
 
+        // Translators: Announced by screen readers when a typing mistake is made
+        let mistake = gettext("Mistake");
+        // Translators: Announced by screen readers when the next key to press is the space bar
+        let space = gettext("Space");
+
         // Connect to TypingRow signals
         self.typing_row.connect_closure(
             "mistake-made",
@@ -131,8 +137,11 @@ impl imp::LessonView {
             glib::closure_local!(
                 #[strong(rename_to = lesson_view)]
                 self.obj(),
+                #[strong]
+                mistake,
                 move |_: TypingRow, at_beginning: bool| {
                     let imp = lesson_view.imp();
+                    lesson_view.announce(&mistake, gtk::AccessibleAnnouncementPriority::High);
                     if !at_beginning {
                         imp.has_mistake.set(true);
                     } else {
@@ -160,11 +169,23 @@ impl imp::LessonView {
             glib::closure_local!(
                 #[strong(rename_to = lesson_view)]
                 self.obj(),
+                #[strong]
+                space,
                 move |_: TypingRow, next_char_str: String| {
                     let imp = lesson_view.imp();
                     let next_char = next_char_str.chars().next();
                     imp.keyboard_widget.set_current_key(next_char);
                     lesson_view.update_hand_widget();
+
+                    // Screen readers announce the key to press next. A space
+                    // would be read as silence.
+                    let announcement = if next_char == Some(' ') {
+                        space.clone()
+                    } else {
+                        next_char_str
+                    };
+                    lesson_view
+                        .announce(&announcement, gtk::AccessibleAnnouncementPriority::Medium);
                 }
             ),
         );
