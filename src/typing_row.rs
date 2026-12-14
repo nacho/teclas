@@ -19,6 +19,8 @@ mod imp {
         pub repetition_label: TemplateChild<gtk::Label>,
         pub cursor_position: Cell<i32>,
         pub typed_text: RefCell<String>,
+        /// The text being composed, e.g. a pending dead key.
+        pub preedit: RefCell<String>,
         pub input_context: OnceCell<gtk::IMMulticontext>,
     }
 
@@ -69,6 +71,7 @@ mod imp {
     impl WidgetImpl for TypingRow {
         fn snapshot(&self, snapshot: &gtk::Snapshot) {
             self.parent_snapshot(snapshot);
+            self.draw_pending_accent(snapshot);
             self.draw_cursor(snapshot);
         }
     }
@@ -98,6 +101,11 @@ impl imp::TypingRow {
             obj,
             move |context| {
                 let (preedit, _, _) = context.preedit_string();
+                let imp = typing_row.imp();
+                imp.preedit.replace(preedit.to_string());
+                imp.update_label();
+                typing_row.queue_draw();
+
                 // If composition started with a single character, it's a dead key
                 if preedit.chars().count() == 1 {
                     typing_row.emit_by_name::<()>("dead-key-started", &[]);
@@ -211,7 +219,7 @@ impl imp::TypingRow {
 
         let cursor_pos = typed_str.chars().count() as i32;
         self.cursor_position.set(cursor_pos);
-        self.update_progress_attributes();
+        self.update_label();
         typing_row.queue_draw();
 
         // Check if step is completed
@@ -241,17 +249,82 @@ impl imp::TypingRow {
         text.len()
     }
 
-    /// Show the typed part of the target text normally and the rest dimmed.
-    fn update_progress_attributes(&self) {
-        let label = &self.target_label;
-        let text = label.text();
-        let typed_end = Self::char_pos_to_byte_index(&text, self.cursor_position.get() as usize);
+    /// Show the target text with the typed part normally and the rest dimmed.
+    fn update_label(&self) {
+        let target_text = self.target_label.text();
+        let typed_end =
+            Self::char_pos_to_byte_index(&target_text, self.cursor_position.get() as usize);
 
         let attributes = pango::AttrList::new();
         let mut remaining = pango::AttrInt::new_foreground_alpha(DIMMED_ALPHA);
         remaining.set_start_index(typed_end as u32);
         attributes.insert(remaining);
-        label.set_attributes(Some(&attributes));
+        self.target_label.set_attributes(Some(&attributes));
+    }
+
+    /// While a dead key is pending, show the accent of the next character as
+    /// typed and its base letter still dimmed, e.g. for "ó" after pressing "´".
+    /// Pango gives a whole character one color, so the character is drawn again
+    /// in the normal color, clipped to where its accent is outside the base letter.
+    fn draw_pending_accent(&self, snapshot: &gtk::Snapshot) {
+        if self.preedit.borrow().is_empty() {
+            return;
+        }
+
+        let target_text = self.target_label.text();
+        let cursor_pos = self.cursor_position.get() as usize;
+        let Some(next_char) = target_text.chars().nth(cursor_pos) else {
+            return;
+        };
+        let Some((_, base)) = crate::utils::decompose_with_spacing_accent(next_char) else {
+            return;
+        };
+
+        let label = self.target_label.get();
+        let index = Self::char_pos_to_byte_index(&target_text, cursor_pos);
+        let char_rect = label.layout().index_to_pos(index as i32);
+        let Some(origin) = label.compute_point(
+            &*self.obj(),
+            &gtk::graphene::Point::new(
+                (char_rect.x() / pango::SCALE) as f32,
+                (char_rect.y() / pango::SCALE) as f32,
+            ),
+        ) else {
+            return;
+        };
+
+        let character = label.create_pango_layout(Some(&next_char.to_string()));
+        let (character_ink, _) = character.pixel_extents();
+        // The accent of "í" takes the place of the dot of the "i", so measure
+        // the dotless letter
+        let base = match base {
+            'i' => 'ı',
+            'j' => 'ȷ',
+            base => base,
+        };
+        let (base_ink, _) = label
+            .create_pango_layout(Some(&base.to_string()))
+            .pixel_extents();
+
+        let left = character_ink.x() as f32;
+        let width = character_ink.width() as f32;
+        let character_top = character_ink.y() as f32;
+        let character_bottom = (character_ink.y() + character_ink.height()) as f32;
+        let base_top = base_ink.y() as f32;
+        let base_bottom = (base_ink.y() + base_ink.height()) as f32;
+
+        snapshot.save();
+        snapshot.translate(&origin);
+        let color = label.color();
+        // Accents above the base letter (´ ` ^ ~ ¨) and below it (¸)
+        for (top, bottom) in [(character_top, base_top), (base_bottom, character_bottom)] {
+            if bottom > top {
+                snapshot.push_clip(&gtk::graphene::Rect::new(left, top, width, bottom - top));
+                snapshot.append_layout(&character, &color);
+                snapshot.pop();
+            }
+        }
+        snapshot.restore();
     }
 
     fn draw_cursor(&self, snapshot: &gtk::Snapshot) {
@@ -304,7 +377,7 @@ impl TypingRow {
         let imp = self.imp();
         imp.target_label.set_text(text);
         imp.cursor_position.set(0);
-        imp.update_progress_attributes();
+        imp.update_label();
         self.update_property(&[gtk::accessible::Property::Label(text)]);
         self.queue_draw();
     }
