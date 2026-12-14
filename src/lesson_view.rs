@@ -290,12 +290,10 @@ impl LessonView {
 
                 let current_step = self.current_step_index() as usize;
                 let total_steps = lesson.steps.len();
-                let subtitle = i18n_format!(
-                    "Lesson {}: Step {}/{}",
-                    lesson.id,
-                    current_step + 1,
-                    total_steps
-                );
+                let (id, step) = (lesson.id, current_step + 1);
+                // Translators: The first {} is the lesson number, the second {} the current
+                // step and the third {} the number of steps in the lesson, e.g. "Lesson 3: Step 2/5"
+                let subtitle = i18n_format!("Lesson {}: Step {}/{}", id, step, total_steps);
                 imp.window_title.set_subtitle(&subtitle);
             }
         } else {

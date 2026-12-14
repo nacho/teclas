@@ -121,7 +121,9 @@ msgstr "Albano Battistella"
 msgid "Learn geography"
 msgstr "Impara la geografia"
 
-#: src/lesson_view.rs:270
+#. Translators: The first {} is the lesson number, the second {} the current
+#. step and the third {} the number of steps in the lesson, e.g. "Lesson 3: Step 2/5"
+#: src/lesson_view.rs:296
 #, rust-format
 msgid "Lesson {}: Step {}/{}"
 msgstr "Lezione {}: Passo {}/{}"

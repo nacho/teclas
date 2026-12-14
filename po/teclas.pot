@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: teclas\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 13:11+0100\n"
+"POT-Creation-Date: 2026-12-14 13:36+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -123,14 +123,16 @@ msgstr ""
 msgid "Space"
 msgstr ""
 
-#: src/lesson_view.rs:294
+#. Translators: The first {} is the lesson number, the second {} the current
+#. step and the third {} the number of steps in the lesson, e.g. "Lesson 3: Step 2/5"
+#: src/lesson_view.rs:296
 #, rust-format
 msgid "Lesson {}: Step {}/{}"
 msgstr ""
 
 #. Translators: The first {} is the number of clean runs (typed without
 #. mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
-#: src/lesson_view.rs:487
+#: src/lesson_view.rs:485
 #, rust-format
 msgid "{}/{} Clean Run"
 msgid_plural "{}/{} Clean Runs"

@@ -122,10 +122,12 @@ msgstr ""
 msgid "Learn geography"
 msgstr "Apprendre la géographie"
 
-#: src/lesson_view.rs:270
+#. Translators: The first {} is the lesson number, the second {} the current
+#. step and the third {} the number of steps in the lesson, e.g. "Lesson 3: Step 2/5"
+#: src/lesson_view.rs:296
 #, rust-format
 msgid "Lesson {}: Step {}/{}"
-msgstr ""
+msgstr "Leçon {} : étape {}/{}"
 
 #. Translators: Announced by screen readers when a typing mistake is made
 #: src/lesson_view.rs:129
