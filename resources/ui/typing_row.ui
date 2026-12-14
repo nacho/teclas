@@ -1,9 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <interface>
   <template class="TeclasTypingRow" parent="AdwPreferencesRow">
-    <style>
-      <class name="card"/>
-    </style>
     <child>
       <object class="GtkBox">
         <property name="orientation">vertical</property>
