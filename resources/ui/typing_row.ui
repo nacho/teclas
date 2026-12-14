@@ -3,6 +3,9 @@
   <template class="TeclasTypingRow" parent="GtkWidget">
     <property name="focusable">true</property>
     <property name="accessible-role">text-box</property>
+    <accessibility>
+      <property name="label" translatable="yes">Text to Type</property>
+    </accessibility>
     <style>
       <class name="card"/>
     </style>

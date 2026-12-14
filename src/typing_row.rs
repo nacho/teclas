@@ -29,6 +29,7 @@ mod imp {
         const NAME: &'static str = "TeclasTypingRow";
         type Type = super::TypingRow;
         type ParentType = gtk::Widget;
+        type Interfaces = (gtk::AccessibleText,);
 
         fn class_init(klass: &mut Self::Class) {
             klass.set_layout_manager_type::<gtk::BinLayout>();
@@ -74,6 +75,146 @@ mod imp {
             self.draw_pending_accent(snapshot);
             self.draw_cursor(snapshot);
         }
+    }
+
+    /// Screen readers see the target text, with the caret where typing goes on.
+    /// Offsets are in characters.
+    impl AccessibleTextImpl for TypingRow {
+        fn contents(&self, start: u32, end: u32) -> Option<glib::Bytes> {
+            let text = self.target_label.text();
+            let contents: String = text
+                .chars()
+                .skip(start as usize)
+                .take(end.saturating_sub(start) as usize)
+                .collect();
+            Some(super::nul_terminated(contents))
+        }
+
+        fn contents_at(
+            &self,
+            offset: u32,
+            granularity: gtk::AccessibleTextGranularity,
+        ) -> Option<(u32, u32, glib::Bytes)> {
+            let text = self.target_label.text();
+            let (start, end) = super::text_unit_at(&text, offset as usize, granularity);
+            let contents: String = text.chars().skip(start).take(end - start).collect();
+            Some((start as u32, end as u32, super::nul_terminated(contents)))
+        }
+
+        fn caret_position(&self) -> u32 {
+            self.cursor_position.get() as u32
+        }
+
+        fn selection(&self) -> Vec<gtk::AccessibleTextRange> {
+            Vec::new()
+        }
+
+        fn attributes(
+            &self,
+            _offset: u32,
+        ) -> Vec<(gtk::AccessibleTextRange, glib::GString, glib::GString)> {
+            Vec::new()
+        }
+
+        /// GTK expects at least one default attribute: with none, gtk-rs hands
+        /// it no list at all and it crashes reading it.
+        fn default_attributes(&self) -> Vec<(glib::GString, glib::GString)> {
+            let font = self.target_label.pango_context().font_description();
+            let family = font
+                .as_ref()
+                .and_then(|font| font.family())
+                .unwrap_or_else(|| "monospace".into());
+            let size = font.map_or(0, |font| font.size() / pango::SCALE);
+            vec![
+                ("family-name".into(), family),
+                ("size".into(), size.to_string().into()),
+            ]
+        }
+
+        fn extents(&self, start: u32, end: u32) -> Option<gtk::graphene::Rect> {
+            let label = self.target_label.get();
+            let text = label.text();
+            let layout = label.layout();
+            let start_index = Self::char_pos_to_byte_index(&text, start as usize);
+            let end_index = Self::char_pos_to_byte_index(&text, end as usize);
+
+            let mut extents: Option<gtk::graphene::Rect> = None;
+            for index in text
+                .char_indices()
+                .map(|(index, _)| index)
+                .filter(|index| (start_index..end_index).contains(index))
+            {
+                let rect = layout.index_to_pos(index as i32);
+                let rect = gtk::graphene::Rect::new(
+                    (rect.x() / pango::SCALE) as f32,
+                    (rect.y() / pango::SCALE) as f32,
+                    (rect.width() / pango::SCALE) as f32,
+                    (rect.height() / pango::SCALE) as f32,
+                );
+                extents = Some(extents.map_or(rect, |extents| extents.union(&rect)));
+            }
+
+            // In the coordinates of the row
+            let origin = label.compute_point(&*self.obj(), &gtk::graphene::Point::zero())?;
+            extents.map(|extents| extents.offset_r(origin.x(), origin.y()))
+        }
+
+        fn offset(&self, point: &gtk::graphene::Point) -> Option<u32> {
+            let label = self.target_label.get();
+            let point = self.obj().compute_point(&label, point)?;
+            let (inside, index, trailing) = label.layout().xy_to_index(
+                point.x() as i32 * pango::SCALE,
+                point.y() as i32 * pango::SCALE,
+            );
+            if !inside {
+                return None;
+            }
+            let text = label.text();
+            let offset = text[..index as usize].chars().count() + trailing as usize;
+            Some(offset as u32)
+        }
+    }
+}
+
+/// GTK passes accessible text contents on as C strings, so they must end in a NUL.
+fn nul_terminated(text: String) -> glib::Bytes {
+    let mut bytes = text.into_bytes();
+    bytes.push(0);
+    glib::Bytes::from_owned(bytes)
+}
+
+/// The range, in characters, of the unit of `text` at `offset`. The text is
+/// one line, so lines, sentences and paragraphs are the whole text.
+fn text_unit_at(
+    text: &str,
+    offset: usize,
+    granularity: gtk::AccessibleTextGranularity,
+) -> (usize, usize) {
+    let chars: Vec<char> = text.chars().collect();
+    let offset = offset.min(chars.len());
+    match granularity {
+        gtk::AccessibleTextGranularity::Character => (offset, (offset + 1).min(chars.len())),
+        gtk::AccessibleTextGranularity::Word => {
+            // A word and the spaces after it. Spaces belong to the word before them.
+            let mut start = offset;
+            if chars.get(offset).is_none_or(|ch| ch.is_whitespace()) {
+                while start > 0 && chars[start - 1].is_whitespace() {
+                    start -= 1;
+                }
+            }
+            while start > 0 && !chars[start - 1].is_whitespace() {
+                start -= 1;
+            }
+            let mut end = start;
+            while end < chars.len() && !chars[end].is_whitespace() {
+                end += 1;
+            }
+            while end < chars.len() && chars[end].is_whitespace() {
+                end += 1;
+            }
+            (start, end)
+        }
+        _ => (0, chars.len()),
     }
 }
 
@@ -219,6 +360,7 @@ impl imp::TypingRow {
 
         let cursor_pos = typed_str.chars().count() as i32;
         self.cursor_position.set(cursor_pos);
+        typing_row.update_caret_position();
         self.update_label();
         typing_row.queue_draw();
 
@@ -365,7 +507,7 @@ impl imp::TypingRow {
 glib::wrapper! {
     pub struct TypingRow(ObjectSubclass<imp::TypingRow>)
         @extends gtk::Widget,
-        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
+        @implements gtk::Accessible, gtk::AccessibleText, gtk::Buildable, gtk::ConstraintTarget;
 }
 
 impl TypingRow {
@@ -375,10 +517,17 @@ impl TypingRow {
 
     pub fn set_target_text(&self, text: &str) {
         let imp = self.imp();
+        let old_length = imp.target_label.text().chars().count() as u32;
         imp.target_label.set_text(text);
         imp.cursor_position.set(0);
+        self.update_contents(gtk::AccessibleTextContentChange::Remove, 0, old_length);
+        self.update_contents(
+            gtk::AccessibleTextContentChange::Insert,
+            0,
+            text.chars().count() as u32,
+        );
+        self.update_caret_position();
         imp.update_label();
-        self.update_property(&[gtk::accessible::Property::Label(text)]);
         self.queue_draw();
     }
 
@@ -415,6 +564,36 @@ impl Default for TypingRow {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_nul_terminated() {
+        assert_eq!(&*nul_terminated("añ".into()), b"a\xc3\xb1\0");
+        assert_eq!(&*nul_terminated(String::new()), b"\0");
+    }
+
+    #[test]
+    fn test_text_unit_at_character() {
+        let unit = |offset| text_unit_at("añ b", offset, gtk::AccessibleTextGranularity::Character);
+        assert_eq!(unit(1), (1, 2));
+        assert_eq!(unit(4), (4, 4)); // At the end
+    }
+
+    #[test]
+    fn test_text_unit_at_word() {
+        let unit =
+            |offset| text_unit_at("hola  ñu x", offset, gtk::AccessibleTextGranularity::Word);
+        assert_eq!(unit(0), (0, 6)); // "hola  "
+        assert_eq!(unit(3), (0, 6));
+        assert_eq!(unit(5), (0, 6)); // A space after "hola"
+        assert_eq!(unit(6), (6, 9)); // "ñu "
+        assert_eq!(unit(9), (9, 10)); // "x"
+    }
+
+    #[test]
+    fn test_text_unit_at_line() {
+        let unit = text_unit_at("hola ñu", 2, gtk::AccessibleTextGranularity::Line);
+        assert_eq!(unit, (0, 7));
+    }
 
     #[test]
     fn test_char_pos_to_byte_index_ascii() {

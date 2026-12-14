@@ -64,6 +64,10 @@ msgstr "O programie Teclas"
 msgid "Lessons"
 msgstr "Lekcje"
 
+#: resources/ui/typing_row.ui:7
+msgid "Text to Type"
+msgstr "Tekst do wpisania"
+
 #: resources/ui/welcome_view.ui:5
 msgid "Welcome"
 msgstr "Witaj"

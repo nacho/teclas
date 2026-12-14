@@ -2,6 +2,7 @@ data/io.github.nacho.teclas.desktop.in
 resources/ui/course_completion_view.ui
 resources/ui/lesson_view.ui
 resources/ui/lessons_view.ui
+resources/ui/typing_row.ui
 resources/ui/welcome_view.ui
 resources/ui/window.ui
 src/application.rs
