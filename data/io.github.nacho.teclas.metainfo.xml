@@ -18,7 +18,9 @@
   <summary xml:lang="pl">Naucz się pisać bezwzrokowo</summary>
   <summary xml:lang="pt">Aprende mecanografia</summary>
   
-  <developer_name>Ignacio Casal Quinteiro</developer_name>
+  <developer id="io.github.nacho">
+    <name translate="no">Ignacio Casal Quinteiro</name>
+  </developer>
   
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
