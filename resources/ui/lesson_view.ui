@@ -26,39 +26,43 @@
               <object class="AdwClamp">
                 <property name="maximum-size">600</property>
                 <child>
-                  <object class="GtkLabel" id="lesson_description">
-                    <property name="halign">center</property>
-                    <property name="wrap">true</property>
-                    <property name="justify">center</property>
-                    <style>
-                      <class name="body"/>
-                    </style>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">24</property>
+                    <child>
+                      <object class="GtkLabel" id="lesson_description">
+                        <property name="halign">center</property>
+                        <property name="wrap">true</property>
+                        <property name="justify">center</property>
+                        <style>
+                          <class name="body"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="step_description">
+                        <property name="halign">center</property>
+                        <property name="wrap">true</property>
+                        <property name="justify">center</property>
+                        <property name="visible">false</property>
+                        <style>
+                          <class name="body"/>
+                        </style>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="start_lesson_button">
+                        <property name="label" translatable="yes">Start Lesson</property>
+                        <property name="halign">center</property>
+                        <property name="visible">false</property>
+                        <style>
+                          <class name="suggested-action"/>
+                          <class name="pill"/>
+                        </style>
+                      </object>
+                    </child>
                   </object>
                 </child>
-              </object>
-            </child>
-            <child>
-              <object class="GtkLabel" id="step_description">
-                <property name="halign">center</property>
-                <property name="wrap">true</property>
-                <property name="justify">center</property>
-                <property name="visible">false</property>
-                <property name="margin-start">48</property>
-                <property name="margin-end">48</property>
-                <style>
-                  <class name="body"/>
-                </style>
-              </object>
-            </child>
-            <child>
-              <object class="GtkButton" id="start_lesson_button">
-                <property name="label" translatable="yes">Start Lesson</property>
-                <property name="halign">center</property>
-                <property name="visible">false</property>
-                <style>
-                  <class name="suggested-action"/>
-                  <class name="pill"/>
-                </style>
               </object>
             </child>
             <child>
