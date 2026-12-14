@@ -183,10 +183,15 @@ impl imp::LessonView {
             ),
         );
 
-        // Focus typing row when page is shown
+        // Focus the Start Lesson button on introduction steps, the typing row
+        // otherwise, when the page is shown
         self.obj().connect_shown(|page| {
             let imp = page.imp();
-            imp.typing_row.grab_focus();
+            if imp.start_lesson_button.is_visible() {
+                imp.start_lesson_button.grab_focus();
+            } else {
+                imp.typing_row.grab_focus();
+            }
         });
     }
 
