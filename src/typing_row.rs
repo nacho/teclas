@@ -1,9 +1,11 @@
+use gtk::gdk;
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
 use gtk::{glib, pango};
-use libadwaita as adw;
-use libadwaita::subclass::prelude::*;
-use std::cell::Cell;
+use std::cell::{Cell, OnceCell, RefCell};
+
+/// Alpha (out of 65535) of the part of the target text that is not typed yet.
+const DIMMED_ALPHA: u16 = 40000;
 
 mod imp {
     use super::*;
@@ -14,19 +16,20 @@ mod imp {
         #[template_child]
         pub target_label: TemplateChild<gtk::Label>,
         #[template_child]
-        pub text_input: TemplateChild<gtk::Text>,
-        #[template_child]
         pub repetition_label: TemplateChild<gtk::Label>,
         pub cursor_position: Cell<i32>,
+        pub typed_text: RefCell<String>,
+        pub input_context: OnceCell<gtk::IMMulticontext>,
     }
 
     #[glib::object_subclass]
     impl ObjectSubclass for TypingRow {
         const NAME: &'static str = "TeclasTypingRow";
         type Type = super::TypingRow;
-        type ParentType = adw::PreferencesRow;
+        type ParentType = gtk::Widget;
 
         fn class_init(klass: &mut Self::Class) {
+            klass.set_layout_manager_type::<gtk::BinLayout>();
             klass.bind_template();
         }
 
@@ -55,9 +58,11 @@ mod imp {
 
         fn constructed(&self) {
             self.parent_constructed();
-            self.setup_cursor_lock();
-            self.setup_text_validation();
-            self.setup_dead_key_detection();
+            self.setup_input_handling();
+        }
+
+        fn dispose(&self) {
+            self.dispose_template();
         }
     }
 
@@ -66,130 +71,165 @@ mod imp {
             self.parent_snapshot(snapshot);
             self.draw_cursor(snapshot);
         }
-
-        fn grab_focus(&self) -> bool {
-            self.text_input.grab_focus()
-        }
     }
-    impl ListBoxRowImpl for TypingRow {}
-    impl PreferencesRowImpl for TypingRow {}
 }
 
 impl imp::TypingRow {
-    fn setup_cursor_lock(&self) {
-        // Prevent cursor movement - always keep cursor at the end
-        self.text_input
-            .connect_move_cursor(move |text_input, _, _, _| {
-                glib::idle_add_local_once(glib::clone!(
-                    #[weak]
-                    text_input,
-                    move || {
-                        let buffer = text_input.buffer();
-                        let text_len = buffer.text().len() as u16;
-                        text_input.set_position(text_len as i32);
-                    }
-                ));
-            });
+    /// Typing goes through an input method context instead of an entry, so
+    /// that the row itself shows the text and can be focused.
+    fn setup_input_handling(&self) {
+        let obj = self.obj();
+        let input_context = gtk::IMMulticontext::new();
+        input_context.set_client_widget(Some(&*obj));
+        input_context.set_input_hints(gtk::InputHints::NO_SPELLCHECK);
 
-        // Also reset cursor position on any notify::cursor-position
-        self.text_input
-            .connect_notify_local(Some("cursor-position"), move |text_input, _| {
-                let buffer = text_input.buffer();
-                let text_len = buffer.text().len() as u16;
-                let current_pos = text_input.position();
-                if current_pos != text_len as i32 {
-                    text_input.set_position(text_len as i32);
-                }
-            });
-    }
+        input_context.connect_commit(glib::clone!(
+            #[weak(rename_to = typing_row)]
+            obj,
+            move |_, text| {
+                let imp = typing_row.imp();
+                imp.typed_text.borrow_mut().push_str(text);
+                imp.typed_text_changed();
+            }
+        ));
 
-    fn setup_text_validation(&self) {
-        let buffer = self.text_input.buffer();
-        buffer.connect_notify_local(
-            Some("text"),
-            glib::clone!(
-                #[strong(rename_to = typing_row)]
-                self.obj(),
-                move |buffer, _| {
-                    let imp = typing_row.imp();
-                    let typed_text = buffer.text();
-                    let target_text = imp.target_label.text();
-
-                    let typed_normalized =
-                        glib::normalize(typed_text.as_str(), glib::NormalizeMode::DefaultCompose);
-                    let target_normalized =
-                        glib::normalize(target_text.as_str(), glib::NormalizeMode::DefaultCompose);
-                    let typed_str = typed_normalized.as_str();
-                    let target_str = target_normalized.as_str();
-
-                    // Check if the new text would match target text
-                    if !target_str.starts_with(typed_str) && !typed_str.is_empty() {
-                        typing_row.show_error();
-
-                        let mut chars: Vec<char> = typed_str.chars().collect();
-                        chars.pop();
-                        let text_without_last = chars.iter().collect::<String>();
-
-                        // Find the last space position in the corrected text, or go to beginning
-                        let last_space_pos =
-                            text_without_last.rfind(' ').map(|pos| pos + 1).unwrap_or(0);
-
-                        // Emit mistake signal (true if at beginning)
-                        typing_row.emit_by_name::<()>("mistake-made", &[&(last_space_pos == 0)]);
-
-                        // Reset to last space position
-                        let corrected_text = text_without_last[..last_space_pos].to_string();
-
-                        glib::idle_add_local_once(glib::clone!(
-                            #[strong]
-                            typing_row,
-                            move || {
-                                let imp = typing_row.imp();
-                                let corrected_len = corrected_text.len();
-                                imp.text_input.buffer().set_text(&corrected_text);
-                                imp.text_input.set_position(corrected_len as i32);
-                            }
-                        ));
-                        return;
-                    }
-
-                    let cursor_pos = typed_str.chars().count() as i32;
-                    imp.cursor_position.set(cursor_pos);
-                    typing_row.queue_draw();
-
-                    // Check if step is completed
-                    if typed_str == target_str && !target_str.is_empty() {
-                        glib::idle_add_local_once(glib::clone!(
-                            #[strong]
-                            typing_row,
-                            move || {
-                                typing_row.emit_by_name::<()>("step-completed", &[]);
-                            }
-                        ));
-                        return;
-                    }
-
-                    let next_char = target_str.chars().nth(cursor_pos as usize);
-                    if let Some(ch) = next_char {
-                        typing_row.emit_by_name::<()>("next-char-changed", &[&ch.to_string()]);
-                    }
-                }
-            ),
-        );
-    }
-
-    fn setup_dead_key_detection(&self) {
-        self.text_input.connect_preedit_changed(glib::clone!(
-            #[strong(rename_to = typing_row)]
-            self.obj(),
-            move |_, preedit| {
-                let is_composing = !preedit.is_empty();
+        input_context.connect_preedit_changed(glib::clone!(
+            #[weak(rename_to = typing_row)]
+            obj,
+            move |context| {
+                let (preedit, _, _) = context.preedit_string();
                 // If composition started with a single character, it's a dead key
-                if is_composing && preedit.chars().count() == 1 {
+                if preedit.chars().count() == 1 {
                     typing_row.emit_by_name::<()>("dead-key-started", &[]);
                 }
             }
         ));
+
+        input_context.connect_retrieve_surrounding(glib::clone!(
+            #[weak(rename_to = typing_row)]
+            obj,
+            #[upgrade_or_default]
+            move |context| {
+                let typed_text = typing_row.imp().typed_text.borrow();
+                let length = typed_text.len() as i32;
+                context.set_surrounding_with_selection(&typed_text, length, length);
+                true
+            }
+        ));
+
+        input_context.connect_delete_surrounding(glib::clone!(
+            #[weak(rename_to = typing_row)]
+            obj,
+            #[upgrade_or_default]
+            move |_, offset, _| {
+                let imp = typing_row.imp();
+                for _ in 0..offset.unsigned_abs() {
+                    imp.typed_text.borrow_mut().pop();
+                }
+                imp.typed_text_changed();
+                true
+            }
+        ));
+
+        obj.connect_has_focus_notify(glib::clone!(
+            #[weak]
+            input_context,
+            move |typing_row| {
+                if typing_row.has_focus() {
+                    input_context.focus_in();
+                } else {
+                    input_context.focus_out();
+                }
+            }
+        ));
+
+        let key_controller = gtk::EventControllerKey::new();
+        key_controller.set_im_context(Some(&input_context));
+        key_controller.connect_key_pressed(glib::clone!(
+            #[weak(rename_to = typing_row)]
+            obj,
+            #[upgrade_or]
+            glib::Propagation::Proceed,
+            move |_, key, _, modifier| {
+                let imp = typing_row.imp();
+                if key != gdk::Key::BackSpace || imp.typed_text.borrow().is_empty() {
+                    return glib::Propagation::Proceed;
+                }
+
+                {
+                    let mut typed_text = imp.typed_text.borrow_mut();
+                    if modifier.contains(gdk::ModifierType::CONTROL_MASK) {
+                        // Delete the last word
+                        let end = typed_text.trim_end().len();
+                        let start = typed_text[..end].rfind(' ').map_or(0, |pos| pos + 1);
+                        typed_text.truncate(start);
+                    } else {
+                        typed_text.pop();
+                    }
+                }
+                imp.typed_text_changed();
+                glib::Propagation::Stop
+            }
+        ));
+        obj.add_controller(key_controller);
+
+        self.input_context
+            .set(input_context)
+            .expect("input context is only set once");
+    }
+
+    /// Compare what was typed with the target text and tell the lesson about it.
+    fn typed_text_changed(&self) {
+        let typing_row = self.obj();
+        let target_text = self.target_label.text();
+        let target_normalized =
+            glib::normalize(target_text.as_str(), glib::NormalizeMode::DefaultCompose);
+        let target_str = target_normalized.as_str();
+
+        let typed_text = self.typed_text.borrow().clone();
+        let mut typed_str =
+            glib::normalize(typed_text.as_str(), glib::NormalizeMode::DefaultCompose).to_string();
+
+        // Check if the new text would match target text
+        if !target_str.starts_with(&typed_str) && !typed_str.is_empty() {
+            typing_row.show_error();
+
+            let mut chars: Vec<char> = typed_str.chars().collect();
+            chars.pop();
+            let text_without_last = chars.iter().collect::<String>();
+
+            // Find the last space position in the corrected text, or go to beginning
+            let last_space_pos = text_without_last.rfind(' ').map(|pos| pos + 1).unwrap_or(0);
+
+            // Emit mistake signal (true if at beginning)
+            typing_row.emit_by_name::<()>("mistake-made", &[&(last_space_pos == 0)]);
+
+            // Reset to last space position
+            typed_str = text_without_last[..last_space_pos].to_string();
+            self.typed_text.replace(typed_str.clone());
+        }
+
+        let cursor_pos = typed_str.chars().count() as i32;
+        self.cursor_position.set(cursor_pos);
+        self.update_progress_attributes();
+        typing_row.queue_draw();
+
+        // Check if step is completed
+        if typed_str == target_str && !target_str.is_empty() {
+            glib::idle_add_local_once(glib::clone!(
+                #[strong]
+                typing_row,
+                move || {
+                    typing_row.emit_by_name::<()>("step-completed", &[]);
+                }
+            ));
+            return;
+        }
+
+        let next_char = target_str.chars().nth(cursor_pos as usize);
+        if let Some(ch) = next_char {
+            typing_row.emit_by_name::<()>("next-char-changed", &[&ch.to_string()]);
+        }
     }
 
     fn char_pos_to_byte_index(text: &str, char_pos: usize) -> usize {
@@ -199,6 +239,19 @@ impl imp::TypingRow {
             }
         }
         text.len()
+    }
+
+    /// Show the typed part of the target text normally and the rest dimmed.
+    fn update_progress_attributes(&self) {
+        let label = &self.target_label;
+        let text = label.text();
+        let typed_end = Self::char_pos_to_byte_index(&text, self.cursor_position.get() as usize);
+
+        let attributes = pango::AttrList::new();
+        let mut remaining = pango::AttrInt::new_foreground_alpha(DIMMED_ALPHA);
+        remaining.set_start_index(typed_end as u32);
+        attributes.insert(remaining);
+        label.set_attributes(Some(&attributes));
     }
 
     fn draw_cursor(&self, snapshot: &gtk::Snapshot) {
@@ -224,21 +277,22 @@ impl imp::TypingRow {
             )
             .unwrap_or_else(|| gtk::graphene::Point::new(0.0, 0.0));
 
+        // Centre the caret on the boundary between the typed and the next character
         let x = point.x() + (rect.x() / pango::SCALE) as f32 - 1.0;
         let y = point.y() + (rect.y() / pango::SCALE) as f32;
         let height = (rect.height() / pango::SCALE) as f32;
 
         let color = label.color();
 
-        let cursor_rect = gtk::graphene::Rect::new(x, y, 1.0, height);
+        let cursor_rect = gtk::graphene::Rect::new(x, y, 2.0, height);
         snapshot.append_color(&color, &cursor_rect);
     }
 }
 
 glib::wrapper! {
     pub struct TypingRow(ObjectSubclass<imp::TypingRow>)
-        @extends adw::PreferencesRow, gtk::ListBoxRow, gtk::Widget,
-        @implements gtk::Accessible, gtk::Actionable, gtk::Buildable, gtk::ConstraintTarget;
+        @extends gtk::Widget,
+        @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
 impl TypingRow {
@@ -250,11 +304,17 @@ impl TypingRow {
         let imp = self.imp();
         imp.target_label.set_text(text);
         imp.cursor_position.set(0);
+        imp.update_progress_attributes();
+        self.update_property(&[gtk::accessible::Property::Label(text)]);
         self.queue_draw();
     }
 
     pub fn clear(&self) {
-        self.imp().text_input.buffer().set_text("");
+        let imp = self.imp();
+        if !imp.typed_text.borrow().is_empty() {
+            imp.typed_text.borrow_mut().clear();
+            imp.typed_text_changed();
+        }
     }
 
     pub fn set_repetition_text(&self, text: &str) {

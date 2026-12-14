@@ -207,7 +207,7 @@ hands.finger-colors finger.current {
   box-shadow: none;
 }
 
-list.boxed-list > row.typing-error {
+.card.typing-error {
   background-color: alpha(@error_color, 0.2);
   transition: background-color 100ms ease-out;
 }
