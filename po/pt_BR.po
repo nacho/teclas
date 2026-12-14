@@ -15,6 +15,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: data/io.github.nacho.teclas.desktop.in:2
 msgid "Teclas"
@@ -128,10 +129,14 @@ msgstr "Aprender geografia"
 msgid "Lesson {}: Step {}/{}"
 msgstr ""
 
-#: src/lesson_view.rs:460
+#. Translators: The first {} is the number of clean runs (typed without
+#. mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
+#: src/lesson_view.rs:461
 #, rust-format
-msgid "{}/{} Good"
-msgstr ""
+msgid "{}/{} Clean Run"
+msgid_plural "{}/{} Clean Runs"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/lessons_view.rs:96
 msgid "Your system keyboard layout isn’t supported yet — showing US English"

@@ -1,6 +1,6 @@
 use gtk::prelude::*;
 use gtk::subclass::prelude::*;
-use i18n_format::i18n_format;
+use i18n_format::{i18n_format, i18n_nformat};
 use libadwaita as adw;
 use libadwaita::prelude::NavigationPageExt;
 use libadwaita::subclass::prelude::*;
@@ -447,7 +447,7 @@ impl LessonView {
 
     fn update_repetition_label(&self) {
         let imp = self.imp();
-        let current_repetition = imp.current_repetition.get();
+        let done = imp.current_repetition.get();
 
         let current_lesson_boxed = imp.current_lesson.borrow();
         if let Some(boxed) = current_lesson_boxed.as_ref()
@@ -455,8 +455,11 @@ impl LessonView {
         {
             let step_index = self.current_step_index() as usize;
             if let Some(step) = lesson.steps.get(step_index) {
-                let label_text = i18n_format!("{}/{} Good", current_repetition, step.repetitions);
-                imp.typing_row.set_repetition_text(&label_text);
+                let total = step.repetitions;
+                // Translators: The first {} is the number of clean runs (typed without
+                // mistakes) done so far, the second {} is how many are needed, e.g. "1/2 Clean Runs"
+                let text = i18n_nformat!("{}/{} Clean Run", "{}/{} Clean Runs", total, done, total);
+                imp.typing_row.set_repetition_text(&text);
             }
         }
     }
