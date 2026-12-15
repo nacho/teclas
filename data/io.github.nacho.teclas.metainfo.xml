@@ -122,6 +122,25 @@
   </screenshots>
   
   <releases>
+    <release version="3.2.0" date="2026-12-15">
+      <description>
+        <ul>
+          <li>The text to type is shown in a single line, with the typed part highlighted</li>
+          <li>A pending dead key is shown on the next letter, e.g. the accent of “ó” before typing the “o”</li>
+          <li>Screen readers can read the text to type and announce the next key to press, including the dead key for accented letters, mistakes and clean runs</li>
+          <li>The repetition counter now counts clean runs</li>
+          <li>Clearer lesson page with a larger lesson title</li>
+          <li>The Start Lesson button can be used with the keyboard</li>
+          <li>The on-screen keyboard no longer overlaps its symbols with large text</li>
+          <li>Replaced the main menu with an About button</li>
+          <li>The About dialog and the course completion page show the Mundi and Keypunch icons</li>
+          <li>The welcome pages use the default text size and show all their icons</li>
+          <li>Added the designers to the About dialog</li>
+          <li>Updated translations</li>
+          <li>Updated dependencies</li>
+        </ul>
+      </description>
+    </release>
     <release version="3.1.1" date="2026-11-18">
       <description>
         <ul>
