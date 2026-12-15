@@ -9,7 +9,7 @@
           <object class="AdwHeaderBar">
             <child type="end">
               <object class="GtkButton">
-                <property name="icon-name">dialog-information-symbolic</property>
+                <property name="icon-name">info-outline-symbolic</property>
                 <property name="tooltip-text" translatable="yes">About Teclas</property>
                 <property name="action-name">app.about</property>
               </object>
