@@ -1,10 +1,15 @@
 name: teclas
+title: Teclas
 version: '3.2.0'
 summary: Typing tutor for GNOME
 description: |
   Learn touch typing with structured lessons, an on-screen keyboard and a
   hand position guide. Lessons follow your active keyboard layout.
 license: GPL-3.0-or-later
+contact: https://github.com/nacho/teclas/issues
+issues: https://github.com/nacho/teclas/issues
+source-code: https://github.com/nacho/teclas
+website: https://github.com/nacho/teclas
 grade: stable
 confinement: strict
 base: core26
